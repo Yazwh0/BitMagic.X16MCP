@@ -143,12 +143,28 @@ public static class InspectionTools
     }
 
     [McpServerTool(Name = "disassemble", ReadOnly = true, Destructive = false, Idempotent = true)]
-    [Description("Disassembles instructions in CPU-addressable memory (banking is resolved automatically from the address, like the 'main' space in read_memory) starting at a given address.")]
+    [Description("Disassembles instructions in CPU-addressable memory starting at a given address. For $A000-$BFFF and $C000-$FFFF pass the RAM or ROM bank to read; without one it's bank 0.")]
     public static async Task<string> Disassemble(
         DapSession session,
         [Description("Address to start disassembling from, as hex digits with an optional '0x' prefix, e.g. '0810' or '0x0810'. Do not use a '$' prefix here.")] string memoryReference,
-        [Description("Number of instructions to disassemble.")] int instructionCount = 20)
+        [Description("Number of instructions to disassemble.")] int instructionCount = 20,
+        [Description("The RAM bank for an address in $A000-$BFFF, or the ROM bank for $C000-$FFFF. Ignored below $A000. Defaults to bank 0.")] int? bank = null)
     {
+        if (bank is { } b)
+        {
+            var text = memoryReference.Trim();
+            if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                text = text[2..];
+            if (!int.TryParse(text, System.Globalization.NumberStyles.HexNumber, null, out var address) || address > 0xffff)
+                return $"'{memoryReference}' isn't a 16 bit hex address, so a bank can't be added to it.";
+            if (b is < 0 or > 255)
+                return $"Bank {b} is out of range, 0-255.";
+
+            // X16D's debugger addresses carry the bank in bits 16-23 for $A000 and up
+            if (address >= 0xa000)
+                memoryReference = $"{(b << 16) | address:X6}";
+        }
+
         var response = await session.Disassemble(memoryReference, instructionCount);
 
         var lines = response.Instructions.Select(i =>
