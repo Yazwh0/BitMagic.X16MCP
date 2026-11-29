@@ -788,7 +788,7 @@ public sealed class DapSession : IDisposable
         return _host!.SendRequestSync(request);
     }
 
-    public async Task<MouseInputRequestResponse> SendMouse(int deltaX, int deltaY, bool left, bool right, bool middle)
+    public async Task<MouseInputRequestResponse> SendMouse(int deltaX, int deltaY, bool left, bool right, bool middle, bool button4 = false, bool button5 = false, int wheel = 0)
     {
         await EnsureSessionAsync();
 
@@ -798,8 +798,18 @@ public sealed class DapSession : IDisposable
         request.Args.Left = left;
         request.Args.Right = right;
         request.Args.Middle = middle;
+        request.Args.Button4 = button4;
+        request.Args.Button5 = button5;
+        request.Args.Wheel = wheel;
 
         return _host!.SendRequestSync(request);
+    }
+
+    // Like the other input, pressing a button amends emulator state rather than controlling execution.
+    public async Task<NmiButtonRequestResponse> PressNmiButton()
+    {
+        await EnsureSessionAsync();
+        return _host!.SendRequestSync(new NmiButtonRequest());
     }
 
     // Recording observes rather than controls execution, so like input it's available in both

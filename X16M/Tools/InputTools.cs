@@ -29,12 +29,28 @@ public static class InputTools
         [Description("Vertical movement since the last sample, in pixels. Positive is down.")] int deltaY = 0,
         [Description("Whether the left button is currently held down.")] bool left = false,
         [Description("Whether the right button is currently held down.")] bool right = false,
-        [Description("Whether the middle button is currently held down.")] bool middle = false)
+        [Description("Whether the middle button is currently held down.")] bool middle = false,
+        [Description("Whether button 4 (usually the back side button) is currently held down. Only reported while the SMC has the mouse as id 4, which it does by default; note the KERNAL never passes buttons 4 and 5 on, only code reading the mouse packets itself sees them.")] bool button4 = false,
+        [Description("Whether button 5 (usually the forward side button) is currently held down. Same caveats as button4.")] bool button5 = false,
+        [Description("Scroll wheel movement in notches. Positive scrolls down (towards the user), negative up, as a PS/2 mouse reports it. The KERNAL adds it up for mouse_get and BASIC's MWHEEL.")] int wheel = 0)
     {
-        var response = await session.SendMouse(deltaX, deltaY, left, right, middle);
+        var response = await session.SendMouse(deltaX, deltaY, left, right, middle, button4, button5, wheel);
+
+        var buttons = new[] { left ? "left" : null, right ? "right" : null, middle ? "middle" : null, button4 ? "4" : null, button5 ? "5" : null }.Where(b => b != null);
 
         return response.Success
-            ? $"Sent mouse: delta ({deltaX}, {deltaY}), buttons [{string.Join(", ", new[] { left ? "left" : null, right ? "right" : null, middle ? "middle" : null }.Where(b => b != null))}]."
+            ? $"Sent mouse: delta ({deltaX}, {deltaY}), wheel {wheel}, buttons [{string.Join(", ", buttons)}]."
             : $"Failed to send mouse input: {response.Error}";
+    }
+
+    [McpServerTool(Name = "press_nmi", ReadOnly = false, Destructive = false, Idempotent = false)]
+    [Description("Presses the X16's NMI button, the same as the emulator window's icon menu or Ctrl+Alt+PrtScr. As on the board the press goes through the SMC, which holds the NMI line for 300ms of emulated time, so the CPU takes exactly one NMI and a second press inside those 300ms is ignored. If the target is paused or stopped at a breakpoint, the NMI is taken once it runs again. Available even when attached to a session you don't own, since it amends emulator state rather than controlling execution.")]
+    public static async Task<string> PressNmi(DapSession session)
+    {
+        var response = await session.PressNmiButton();
+
+        return response.Success
+            ? "Pressed the NMI button."
+            : $"Failed to press the NMI button: {response.Error}";
     }
 }
