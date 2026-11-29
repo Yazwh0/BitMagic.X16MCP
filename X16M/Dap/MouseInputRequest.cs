@@ -24,6 +24,9 @@ internal sealed class MouseInputRequestArguments : DebugRequestArguments
     public bool Left { get; set; }
     public bool Right { get; set; }
     public bool Middle { get; set; }
+    public bool Button4 { get; set; }
+    public bool Button5 { get; set; }
+    public int Wheel { get; set; }
 }
 
 public sealed class MouseInputRequestResponse : ResponseBody
