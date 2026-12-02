@@ -95,6 +95,24 @@ public sealed class DapSession : IDisposable
     private static readonly string LogPath = Path.Combine(AppContext.BaseDirectory, "x16m-dap.log");
     private StreamWriter? _logWriter;
 
+    // Several X16M processes (one per client session) share the one executable folder, and each
+    // keeps its log open between launches. Share the file so they can all append to it; if it still
+    // can't be opened, fall back to one per process, and failing that go without. A log must never
+    // stop a launch.
+    private static StreamWriter? OpenLog()
+    {
+        foreach (var path in new[] { LogPath, Path.ChangeExtension(LogPath, $".{Environment.ProcessId}.log") })
+        {
+            try
+            {
+                var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                return new StreamWriter(stream) { AutoFlush = true };
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return null;
+    }
+
     public DapSession(X16DConnection? connection)
     {
         _connection = connection;
@@ -175,7 +193,7 @@ public sealed class DapSession : IDisposable
                 throw new McpException("A debug session is already running. Call disconnect first.");
 
             _logWriter?.Dispose();
-            _logWriter = new StreamWriter(LogPath, append: true) { AutoFlush = true };
+            _logWriter = OpenLog();
             Log($"=== Attach: {host}:{port} ===");
 
             _tcpClient = new TcpClient();
@@ -259,7 +277,7 @@ public sealed class DapSession : IDisposable
             // Appended, not truncated: a live testing session often launches more than once
             // (retrying after a failure), and overwriting on each Launch was destroying the
             // very history needed to diagnose the previous attempt.
-            _logWriter = new StreamWriter(LogPath, append: true) { AutoFlush = true };
+            _logWriter = OpenLog();
             Log($"=== Launch: {projectPath} ===");
 
             var (input, output) = _connection switch
