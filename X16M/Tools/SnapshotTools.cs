@@ -76,13 +76,14 @@ public static class SnapshotTools
     }
 
     [McpServerTool(Name = "save_snapshot", ReadOnly = false, Destructive = false, Idempotent = true)]
-    [Description("Saves a snapshot to a file (overwriting it), so it outlasts the session and can be loaded back with load_snapshot or used by other tools. The file is a zip: snapshot.json describes it (the ROM it was taken with, the VERA registers including DCSEL 1, and every file), memory/vram.bin is the 128K of VRAM in VERA's own layout (palette at $1FA00, sprite attributes at $1FC00), memory/ram.bin the 64K the CPU sees, and screen.png the visible display as drawn when it was taken. Use the " + SavedStateExtension + " extension. Available even when attached to a session you don't own.")]
+    [Description("Saves a snapshot to a file (overwriting it), so it outlasts the session and can be loaded back with load_snapshot or used by other tools. The file is a zip: snapshot.json describes it (the ROM it was taken with, the VERA registers including DCSEL 1, and every file), memory/vram.bin is the 128K of VRAM in VERA's own layout (palette at $1FA00, sprite attributes at $1FC00), memory/ram.bin the 64K the CPU sees, and screen.png the visible display as drawn when it was taken. The instruction history is left out unless includeHistory is set, as it's large (256MB by default before compression); without it, restoring starts with an empty history. Use the " + SavedStateExtension + " extension. Available even when attached to a session you don't own.")]
     public static async Task<string> SaveSnapshot(
         DapSession session,
         [Description("The snapshot's id, from take_snapshot or list_snapshots.")] int id,
-        [Description("Absolute path of the file to write.")] string path)
+        [Description("Absolute path of the file to write.")] string path,
+        [Description("Include the instruction history, so get_cpu_history works straight after restoring. Makes the file much bigger and slower to save and load.")] bool includeHistory = false)
     {
-        var response = await session.SaveSnapshot(id, path);
+        var response = await session.SaveSnapshot(id, path, includeHistory);
 
         return response.Success
             ? $"Saved snapshot {(response.Snapshot != null ? Describe(response.Snapshot) : id.ToString())} to {path}."
@@ -90,7 +91,7 @@ public static class SnapshotTools
     }
 
     [McpServerTool(Name = "load_snapshot", ReadOnly = false, Destructive = false, Idempotent = false)]
-    [Description("Loads a snapshot saved with save_snapshot into this session's list, with a new id. It doesn't change the machine: call restore_snapshot with the id to go back to it. It has to have been taken with the same version of the emulator and the same instruction history size; one taken with a different ROM loads, with a warning. Available even when attached to a session you don't own.")]
+    [Description("Loads a snapshot saved with save_snapshot into this session's list, with a new id. It doesn't change the machine: call restore_snapshot with the id to go back to it. It has to have been taken with the same version of the emulator, and if it was saved with its instruction history, the same history size; one taken with a different ROM loads, with a warning. Available even when attached to a session you don't own.")]
     public static async Task<string> LoadSnapshot(
         DapSession session,
         [Description("Absolute path of the snapshot file.")] string path)

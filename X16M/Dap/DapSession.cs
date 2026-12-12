@@ -922,13 +922,14 @@ public sealed class DapSession : IDisposable
 
     // Saving and loading only touch X16D's list of snapshots and the file, so they're available in
     // attach mode too. A loaded snapshot still needs RestoreSnapshot to put the machine back to it.
-    public async Task<SnapshotRequestResponse> SaveSnapshot(int id, string path)
+    public async Task<SnapshotRequestResponse> SaveSnapshot(int id, string path, bool includeHistory)
     {
         await EnsureSessionAsync();
 
         var request = new SaveSnapshotRequest();
         request.Args.Id = id;
         request.Args.Path = path;
+        request.Args.IncludeHistory = includeHistory;
 
         return _host!.SendRequestSync(request);
     }

@@ -58,6 +58,7 @@ internal sealed class SaveSnapshotRequestArguments : DebugRequestArguments
 {
     public int Id { get; set; }
     public string Path { get; set; } = "";
+    public bool IncludeHistory { get; set; }
 }
 
 internal sealed class LoadSnapshotRequestArguments : DebugRequestArguments
