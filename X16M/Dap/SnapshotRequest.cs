@@ -40,6 +40,31 @@ internal sealed class RenameSnapshotRequest : DebugRequestWithResponse<RenameSna
     }
 }
 
+internal sealed class SaveSnapshotRequest : DebugRequestWithResponse<SaveSnapshotRequestArguments, SnapshotRequestResponse>
+{
+    public SaveSnapshotRequest() : base("saveSnapshot")
+    {
+    }
+}
+
+internal sealed class LoadSnapshotRequest : DebugRequestWithResponse<LoadSnapshotRequestArguments, SnapshotRequestResponse>
+{
+    public LoadSnapshotRequest() : base("loadSnapshot")
+    {
+    }
+}
+
+internal sealed class SaveSnapshotRequestArguments : DebugRequestArguments
+{
+    public int Id { get; set; }
+    public string Path { get; set; } = "";
+}
+
+internal sealed class LoadSnapshotRequestArguments : DebugRequestArguments
+{
+    public string Path { get; set; } = "";
+}
+
 internal sealed class TakeSnapshotRequestArguments : DebugRequestArguments
 {
 }
@@ -66,6 +91,7 @@ public sealed class SnapshotRequestResponse : ResponseBody
     public SnapshotInfo? Snapshot { get; set; }
     public bool ModemActive { get; set; }
     public bool Running { get; set; }
+    public string? Warning { get; set; }
 }
 
 public sealed class GetSnapshotsRequestResponse : ResponseBody

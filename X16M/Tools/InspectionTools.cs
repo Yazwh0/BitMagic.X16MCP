@@ -196,13 +196,14 @@ public static class InspectionTools
     }
 
     [McpServerTool(Name = "read_memory", ReadOnly = true, Destructive = false, Idempotent = true)]
-    [Description("Reads raw bytes from a memory space at a given address, returned as base64. To read a known address like $9A04 in Main RAM, use memoryReference 'main' with address \"0x9A04\" (or \"39428\").")]
+    [Description("Reads raw bytes from a memory space at a given address, returned as base64. To read a known address like $9A04 in Main RAM, use memoryReference 'main' with address \"0x9A04\" (or \"39428\"). For a large read, such as all 128K of VRAM, pass saveToFile to write the bytes to a file instead of returning them.")]
     public static async Task<string> ReadMemory(
         DapSession session,
         [Description(MemorySpaceDescription)] string memoryReference,
         [Description(AddressDescription)] string address,
         [Description("Number of bytes to read.")] int count,
-        [Description(BankDescription)] int? bank = null)
+        [Description(BankDescription)] int? bank = null,
+        [Description("Optional absolute path of a file to write the bytes to, as raw binary. The file is overwritten, and the result is just a summary rather than the data.")] string? saveToFile = null)
     {
         if (!TryParseAddress(address, out var addressValue))
             return $"Could not parse address '{address}'. " + AddressDescription;
@@ -214,6 +215,17 @@ public static class InspectionTools
 
         if (string.IsNullOrEmpty(response.Data) || response.UnreadableBytes >= count)
             return $"No data returned - either '{memoryReference}' isn't a recognised memory space, or address 0x{addressValue:X4} is out of range for it. " + MemorySpaceDescription;
+
+        if (!string.IsNullOrEmpty(saveToFile))
+        {
+            var bytes = Convert.FromBase64String(response.Data);
+            var fullPath = Path.GetFullPath(saveToFile);
+            var folder = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
+            await File.WriteAllBytesAsync(fullPath, bytes);
+            return $"address: {response.Address}, wrote {bytes.Length} bytes to {fullPath}";
+        }
 
         return $"address: {response.Address}, data (base64): {response.Data}";
     }

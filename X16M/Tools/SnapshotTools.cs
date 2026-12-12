@@ -11,7 +11,7 @@ public static class SnapshotTools
     private const string NotIncluded = "Snapshots don't include the SD card, the modem or the YM2151.";
 
     [McpServerTool(Name = "take_snapshot", ReadOnly = false, Destructive = false, Idempotent = false)]
-    [Description("Takes a snapshot of the machine (CPU, RAM, banked RAM, VERA including the screen, the other chips, the call stack and the instruction history) that restore_snapshot can go back to later. Works while running, taken at the next instruction and the target carries on, as well as while paused. Snapshots are kept by the debugger for this session only and are shared with the VSCode Frame Control view. " + NotIncluded + " Available even when attached to a session you don't own.")]
+    [Description("Takes a snapshot of the machine (CPU, RAM, banked RAM, VERA including the screen, the other chips, the call stack and the instruction history) that restore_snapshot can go back to later. Works while running, taken at the next instruction and the target carries on, as well as while paused. Snapshots are kept by the debugger for this session and are shared with the VSCode Frame Control view; save_snapshot keeps one in a file. " + NotIncluded + " Available even when attached to a session you don't own.")]
     public static async Task<string> TakeSnapshot(DapSession session)
     {
         var response = await session.TakeSnapshot();
@@ -74,6 +74,41 @@ public static class SnapshotTools
 
         return toReturn;
     }
+
+    [McpServerTool(Name = "save_snapshot", ReadOnly = false, Destructive = false, Idempotent = true)]
+    [Description("Saves a snapshot to a file (overwriting it), so it outlasts the session and can be loaded back with load_snapshot or used by other tools. The file is a zip: snapshot.json describes it (the ROM it was taken with, the VERA registers including DCSEL 1, and every file), memory/vram.bin is the 128K of VRAM in VERA's own layout (palette at $1FA00, sprite attributes at $1FC00), memory/ram.bin the 64K the CPU sees, and screen.png the visible display as drawn when it was taken. Use the " + SavedStateExtension + " extension. Available even when attached to a session you don't own.")]
+    public static async Task<string> SaveSnapshot(
+        DapSession session,
+        [Description("The snapshot's id, from take_snapshot or list_snapshots.")] int id,
+        [Description("Absolute path of the file to write.")] string path)
+    {
+        var response = await session.SaveSnapshot(id, path);
+
+        return response.Success
+            ? $"Saved snapshot {(response.Snapshot != null ? Describe(response.Snapshot) : id.ToString())} to {path}."
+            : $"Failed to save the snapshot: {response.Error}";
+    }
+
+    [McpServerTool(Name = "load_snapshot", ReadOnly = false, Destructive = false, Idempotent = false)]
+    [Description("Loads a snapshot saved with save_snapshot into this session's list, with a new id. It doesn't change the machine: call restore_snapshot with the id to go back to it. It has to have been taken with the same version of the emulator and the same instruction history size; one taken with a different ROM loads, with a warning. Available even when attached to a session you don't own.")]
+    public static async Task<string> LoadSnapshot(
+        DapSession session,
+        [Description("Absolute path of the snapshot file.")] string path)
+    {
+        var response = await session.LoadSnapshot(path);
+
+        if (!response.Success || response.Snapshot == null)
+            return $"Failed to load the snapshot: {response.Error}";
+
+        var toReturn = $"Loaded snapshot {Describe(response.Snapshot)}. Call restore_snapshot with id {response.Snapshot.Id} to go back to it.";
+
+        if (response.Warning != null)
+            toReturn += " " + response.Warning;
+
+        return toReturn;
+    }
+
+    private const string SavedStateExtension = ".x16snap";
 
     [McpServerTool(Name = "rename_snapshot", ReadOnly = false, Destructive = false, Idempotent = true)]
     [Description("Renames a snapshot.")]

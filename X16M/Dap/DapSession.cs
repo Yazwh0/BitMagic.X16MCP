@@ -920,6 +920,29 @@ public sealed class DapSession : IDisposable
         return _host!.SendRequestSync(request);
     }
 
+    // Saving and loading only touch X16D's list of snapshots and the file, so they're available in
+    // attach mode too. A loaded snapshot still needs RestoreSnapshot to put the machine back to it.
+    public async Task<SnapshotRequestResponse> SaveSnapshot(int id, string path)
+    {
+        await EnsureSessionAsync();
+
+        var request = new SaveSnapshotRequest();
+        request.Args.Id = id;
+        request.Args.Path = path;
+
+        return _host!.SendRequestSync(request);
+    }
+
+    public async Task<SnapshotRequestResponse> LoadSnapshot(string path)
+    {
+        await EnsureSessionAsync();
+
+        var request = new LoadSnapshotRequest();
+        request.Args.Path = path;
+
+        return _host!.SendRequestSync(request);
+    }
+
     // Restoring moves the program and sends a stop, so it's control flow like Continue/Step - not
     // available while attached. X16D needs the target paused, so if it's running it's paused first.
     // Waits for the stop X16D sends on success.
