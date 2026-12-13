@@ -838,6 +838,15 @@ public sealed class DapSession : IDisposable
         return _host!.SendRequestSync(new NmiButtonRequest());
     }
 
+    // Moving a jumper amends emulator state too. Null just reports it.
+    public async Task<VeraJp1RequestResponse> SetVeraJp1(bool? closed)
+    {
+        await EnsureSessionAsync();
+        var request = new VeraJp1Request();
+        request.Args.Closed = closed;
+        return _host!.SendRequestSync(request);
+    }
+
     // Recording observes rather than controls execution, so like input it's available in both
     // spawn/launch and attach mode.
     public async Task<StartAudioRecordingRequestResponse> StartAudioRecording(string path)

@@ -53,4 +53,18 @@ public static class InputTools
             ? "Pressed the NMI button."
             : $"Failed to press the NMI button: {response.Error}";
     }
+
+    [McpServerTool(Name = "set_vera_jp1", ReadOnly = false, Destructive = false, Idempotent = true)]
+    [Description("Opens or closes VERA's JP1 jumper, or leave 'closed' out to see how it is. Closed sends VERA's SPI chip select to VERA's 2MB flash (which holds its bitstreams) rather than the SD card, as when updating VERA from the X16: with it closed the SD card can't be reached. The flash starts from the project's veraFlash file, or erased, and is saved to veraFlashOutput when the session ends; read it with read_memory's 'veraflash' space. Also says whether anything has erased or programmed the flash. Available even when attached to a session you don't own.")]
+    public static async Task<string> SetVeraJp1(DapSession session,
+        [Description("true to close JP1 (the flash), false to open it (the SD card). Leave out to just report it.")] bool? closed = null)
+    {
+        var response = await session.SetVeraJp1(closed);
+
+        if (!response.Success)
+            return $"Failed to set JP1: {response.Error}";
+
+        return $"VERA's JP1 is {(response.Closed ? "closed: SPI reaches the flash" : "open: SPI reaches the SD card")}. " +
+            $"The flash has {(response.FlashWritten ? "been" : "not been")} erased or programmed.";
+    }
 }

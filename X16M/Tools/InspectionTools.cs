@@ -95,7 +95,7 @@ public static class InspectionTools
     }
 
     [McpServerTool(Name = "evaluate", ReadOnly = true, Destructive = false, Idempotent = true)]
-    [Description("Evaluates an expression in the debugger's expression language: named symbols (e.g. 'Main:MyProc:counter', see get_variables), registers, and arithmetic. To read a byte at a runtime-computed address that isn't a named symbol, use peek(address) - e.g. peek(0x9A04) reads Main RAM; peek(address, space) reads another space (same names as read_memory's memoryReference: 'vram', 'sdcard', 'sdcardblock', 'nvram', 'rambank_<N>', 'rombank_<N>')." + OtherCompilers)]
+    [Description("Evaluates an expression in the debugger's expression language: named symbols (e.g. 'Main:MyProc:counter', see get_variables), registers, and arithmetic. To read a byte at a runtime-computed address that isn't a named symbol, use peek(address) - e.g. peek(0x9A04) reads Main RAM; peek(address, space) reads another space (same names as read_memory's memoryReference: 'vram', 'veraflash', 'sdcard', 'sdcardblock', 'nvram', 'rambank_<N>', 'rombank_<N>')." + OtherCompilers)]
     public static async Task<string> Evaluate(
         DapSession session,
         [Description("Expression to evaluate.")] string expression,
@@ -110,7 +110,7 @@ public static class InspectionTools
     private const string MemorySpaceDescription =
         "Memory space to read/write, not an address: 'main' (CPU-addressable RAM/ROM - use this " +
         "for game state, tile data, sprite attributes etc., the same address space code and " +
-        "disassembly use), 'vram' (VERA video RAM), 'sdcard', 'sdcardblock', 'nvram', 'rambank', " +
+        "disassembly use), 'vram' (VERA video RAM), 'veraflash' (VERA's 2MB SPI flash), 'sdcard', 'sdcardblock', 'nvram', 'rambank', " +
         "or 'rombank'. The actual address goes in the separate address parameter; 'rambank'/'rombank' " +
         "also need the bank parameter.";
 
@@ -266,7 +266,7 @@ public static class InspectionTools
     [Description("Searches a whole memory space for a byte pattern or text string, returning matching offsets. Runs server-side, so it's safe to use on large spaces like the SD card image without transferring the data.")]
     public static async Task<string> SearchMemory(
         DapSession session,
-        [Description("Memory space to search: 'main', 'vram', 'nvram', 'sdcard', 'rambank_<N>', or 'rombank_<N>'.")] string memoryReference,
+        [Description("Memory space to search: 'main', 'vram', 'veraflash', 'nvram', 'sdcard', 'rambank_<N>', or 'rombank_<N>'.")] string memoryReference,
         [Description("Text to search for (case-insensitive), or hex bytes prefixed with $ or 0x, e.g. 'DEADBEEF' or 'DE AD BE EF'.")] string pattern,
         [Description("Maximum number of matches to return.")] int maxResults = 100)
     {
