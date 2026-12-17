@@ -865,6 +865,29 @@ public sealed class DapSession : IDisposable
         return _host!.SendRequestSync(new StopAudioRecordingRequest());
     }
 
+    public async Task<StartVideoRecordingRequestResponse> StartVideoRecording(string? path, int? scale, bool? lossless)
+    {
+        await EnsureSessionAsync();
+
+        var request = new StartVideoRecordingRequest();
+        request.Args.Path = path;
+        request.Args.Scale = scale;
+        request.Args.Lossless = lossless;
+
+        return _host!.SendRequestSync(request);
+    }
+
+    // waits for X16D to finish the MP4 (it gives up after a few minutes), so off the calling thread
+    public async Task<StopVideoRecordingRequestResponse> StopVideoRecording()
+    {
+        await EnsureSessionAsync();
+
+        var request = new StopVideoRecordingRequest();
+        request.Args.Wait = true;
+
+        return await Task.Run(() => _host!.SendRequestSync(request));
+    }
+
     public async Task<LayerRequestResponse> GetLayers()
     {
         await EnsureSessionAsync();
