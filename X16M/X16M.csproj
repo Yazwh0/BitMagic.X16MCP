@@ -13,6 +13,22 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
     <PackageReference Include="Microsoft.VisualStudio.Shared.VSCodeDebugProtocol" Version="17.2.60629.1" />
     <PackageReference Include="ModelContextProtocol" Version="2.2.0" />
+    <PackageReference Include="NuGet.Versioning" Version="7.0.1" />
+  </ItemGroup>
+
+  <!--
+    Auto-update channel (see Update/ and ../plan-autoupdate.md). CI sets stable on main and
+    prerelease elsewhere; anything else, including every local build and install-local-build.bat
+    pack, is none and never checks for or installs updates.
+  -->
+  <PropertyGroup>
+    <X16MUpdateChannel Condition="'$(X16MUpdateChannel)' == ''">none</X16MUpdateChannel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="X16MUpdateChannel" Value="$(X16MUpdateChannel)" />
+    <EmbeddedResource Include="Update\Scripts\apply-update.ps1" LogicalName="X16M.Update.apply-update.ps1" />
+    <EmbeddedResource Include="Update\Scripts\apply-update.sh" LogicalName="X16M.Update.apply-update.sh" />
   </ItemGroup>
 
   <!-- Served as an MCP resource (see Resources/SyntaxResources.cs) - embedded rather than

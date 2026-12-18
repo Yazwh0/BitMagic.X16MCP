@@ -489,6 +489,7 @@ public sealed class DapSession : IDisposable
         }
 
         using var process = Process.Start(psi) ?? throw new McpException("Failed to start X16D.");
+        AddToJob(process);
 
         var stdoutTask = process.StandardOutput.ReadToEndAsync();
         var stderrTask = process.StandardError.ReadToEndAsync();
@@ -546,6 +547,7 @@ public sealed class DapSession : IDisposable
 
         var process = Process.Start(psi) ?? throw new McpException("Failed to start X16D.");
         _process = process;
+        AddToJob(process);
 
         // If X16D dies (crash, killed externally, anything short of a clean DAP terminate/exit)
         // nothing would otherwise resolve a pending continue/step/launch wait, leaving the
@@ -566,6 +568,13 @@ public sealed class DapSession : IDisposable
         _ = Task.Run(() => DrainStreamAsync(_process.StandardError));
 
         return (_process.StandardInput.BaseStream, _process.StandardOutput.BaseStream);
+    }
+
+    // So the X16D goes with X16M even if X16M is killed. Never worth failing a launch over.
+    private void AddToJob(Process process)
+    {
+        try { ChildProcessJob.Add(process); }
+        catch (Exception ex) { Log($"Couldn't tie X16D to X16M's lifetime: {ex.Message}"); }
     }
 
     private (Stream input, Stream output) ConnectTcp(X16DConnection.Tcp tcp)

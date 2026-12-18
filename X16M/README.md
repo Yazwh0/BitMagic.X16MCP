@@ -30,7 +30,25 @@ On Linux, the bundled `X16D` needs glibc 2.34 or later (Ubuntu 22.04, Debian 12 
 OpenAL, OpenGL and an X11 or Wayland display; see the
 [Linux prerequisites](https://bitmagic.org/debugger/#linux-prerequisites) for the full list.
 
-A .NET tool doesn't auto-update. To pick up a newer version later, run:
+### Updates
+
+X16M keeps itself up to date. Once a day it checks nuget.org in the background, and when a
+newer version is out it says so in its MCP server instructions. When the last X16M session
+closes normally, a short-lived updater runs `dotnet tool update` and exits. A session that
+gets killed rather than closed doesn't update; the next one that closes normally does. If
+another X16M is still running, the update waits for that one to close.
+
+- `get_x16m_version` shows the version, the newest one known, how the last update went and how
+  to roll back. Pass `checkNow: true` to check straight away.
+- Set `X16M_AUTO_UPDATE=notify` to only be told about updates, or `off` (or pass
+  `--no-update`) to stop checking altogether. Under CI (`CI=true`) it's off.
+- An early build (`--prerelease`) follows prereleases; a release build only moves to releases.
+- What it did is logged to `%LOCALAPPDATA%\BitMagic\x16m\x16m.log`
+  (`~/.local/share/BitMagic/x16m/x16m.log` on Linux).
+- To roll back, set `X16M_AUTO_UPDATE=notify`, close every X16M session, then run
+  `dotnet tool update -g BitMagic.X16M --version <version> --allow-downgrade`.
+
+Builds made from source never update themselves. To update by hand:
 
 ```bash
 dotnet tool update -g BitMagic.X16M
@@ -115,6 +133,7 @@ Standard DAP is covered, plus X16-specific tools for VERA layers, sprites and CP
 | `get_cpu_history(count?)` | Returns the most recently executed CPU instructions, most recent first, with register state, flags and source file/line where known. Useful for seeing how execution actually reached the current stop, not just where it is now. |
 | `disconnect()` | Ends the debug session. |
 | `fetch_rom(destinationFolder?)` | Downloads the latest X16 ROM to your BitMagic folder (or `destinationFolder`), overwriting any `rom.bin` already there. Doesn't need a debug session. |
+| `get_x16m_version(checkNow?)` | Reports X16M's version and auto-update status: install kind, the newest version known, the last update and how to roll back. Doesn't need a debug session. |
 
 ## Example
 
