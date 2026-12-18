@@ -1,6 +1,7 @@
 @echo off
 rem Packs X16M from source and installs it as the global bitmagic.x16m tool, for testing
-rem local changes without waiting on a NuGet publish.
+rem local changes without waiting on a NuGet publish. The pack has update channel none, so it
+rem never updates itself over the top of your build (only CI sets a channel).
 setlocal
 
 set SCRIPT_DIR=%~dp0

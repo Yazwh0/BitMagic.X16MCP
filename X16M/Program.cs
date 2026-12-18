@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using X16M.Dap;
+using X16M.Update;
 
 namespace X16M;
 
@@ -16,6 +17,9 @@ internal sealed class Options
 
     [Option("x16d-port", Default = 0, Required = false, HelpText = "Port of an X16D already running with --dapport. Falls back to the X16D_PORT environment variable.")]
     public int X16DPort { get; set; }
+
+    [Option("no-update", Default = false, Required = false, HelpText = "Never check for or install X16M updates. The same as setting X16M_AUTO_UPDATE=off.")]
+    public bool NoUpdate { get; set; }
 }
 
 internal static class Program
@@ -39,13 +43,22 @@ internal static class Program
             return 1;
         }
 
+        var updateSettings = UpdateSettings.Load(options.NoUpdate);
+        var updateNotice = UpdateService.OnStartup(updateSettings);
+
         var builder = Host.CreateApplicationBuilder(args);
 
         // Our stdout is the MCP JSON-RPC channel to the client - console logging must go to
         // stderr only, never stdout, or it corrupts the protocol stream.
         builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
 
-        builder.Services.AddSingleton(new DapSession(connection));
+        // A factory, not an instance: the container only disposes what it created itself, and
+        // DapSession.Dispose is what stops the X16D it spawned when X16M exits.
+        builder.Services.AddSingleton(_ => new DapSession(connection));
+
+        builder.Services.AddSingleton(updateSettings);
+        builder.Services.AddSingleton<UpdateService>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<UpdateService>());
 
         builder.Services
             .AddMcpServer(o => o.ServerInstructions =
@@ -64,12 +77,17 @@ internal static class Program
                 "build_project is the one exception to all of the above: it just compiles a " +
                 "project or a single .bmasm/.asm file and reports errors, with no session, ROM, " +
                 "or emulator involved at all - use it as a fast compile-check loop while writing " +
-                "bmasm, independent of whatever launch_project/attach_to_session state exists.")
+                "bmasm, independent of whatever launch_project/attach_to_session state exists." +
+                (updateNotice is null ? "" : " " + updateNotice))
             .WithStdioServerTransport()
             .WithToolsFromAssembly()
             .WithResourcesFromAssembly();
 
         await builder.Build().RunAsync();
+
+        // Only reached on a normal close (stdin closed, Ctrl+C, SIGTERM), not when killed. Which
+        // is fine: a pending update just waits for a session that does close normally.
+        UpdateService.OnExit(updateSettings);
         return 0;
     }
 
