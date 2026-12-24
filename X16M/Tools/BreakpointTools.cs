@@ -65,10 +65,10 @@ public static class BreakpointTools
     }
 
     [McpServerTool(Name = "set_exception_breakpoints", ReadOnly = false, Destructive = false, Idempotent = true)]
-    [Description("Sets which exception conditions stop the target, replacing whatever was set before (matches DAP's setExceptionBreakpoints semantics). Filters: \"BRK\" (a BRK instruction executes - off by default), \"EXP\" (an exception raised within code - on by default), \"FIO\" (a LOAD returned an error code - on by default). Pass only the ones you want enabled; leaving one out disables it, and an empty array disables all of them. Once the target stops for one of these, use get_exception_info to see which it was and why.")]
+    [Description("Sets which exception conditions stop the target, replacing whatever was set before (matches DAP's setExceptionBreakpoints semantics). Filters: \"BRK\" (a BRK instruction executes - off by default), \"EXP\" (an exception raised within code - on by default), \"FIO\" (a kernal file call returned an error code - on by default), \"SPI\" (a command sent to the SD card while it was reading a block - on by default). Pass only the ones you want enabled; leaving one out disables it, and an empty array disables all of them. Once the target stops for one of these, use get_exception_info to see which it was and why.")]
     public static async Task<string> SetExceptionBreakpoints(
         DapSession session,
-        [Description("Filter ids to enable: any combination of \"BRK\", \"EXP\", \"FIO\". Empty array disables all of them.")] string[] filters)
+        [Description("Filter ids to enable: any combination of \"BRK\", \"EXP\", \"FIO\", \"SPI\". Empty array disables all of them.")] string[] filters)
     {
         var problems = await session.SetExceptionBreakpoints(filters);
 
