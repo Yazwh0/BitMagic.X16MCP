@@ -54,6 +54,7 @@ Parameters are positional (in the order below) or `name=value`; `_` skips a posi
 | `.var [public|private] type name [value]` | | Typed data: reserves space **and writes** the initial value (default `0`). |
 | `.constvar [public|private] type name [value]` | | Typed alias for a fixed address (hardware register, zero-page slot). Writes nothing. |
 | `.padvar [public|private] type name` | | Reserves space, writes nothing — for BSS/uninitialised RAM only. |
+| `.struct [public|private] Name` / `.endstruct` | | A layout of `.padvar` fields, emits nothing. Only `.padvar` lines inside. Defines `Name:size` and each field's offset `Name:field` (nested: `Name:pos:x`). Then `Name` is a type: `.padvar Name player` gives `player:field` names; `Name[8]` is an array (fields are element 0's, index with `+ Name:size * n` or `,x`); `Name ptr` is 2 bytes with no field names, use `ldy #Name:field` / `lda (p),y`. `.var Name p = 1, 2` sets fields in order, missing ones 0; for arrays `(1, 2), (3, 4)` groups per element. `.constvar Name REGS = $9F20` lays it over a fixed address. |
 | `.export [public|private] name value` | | Public by default, even in a private scope. `value` a single name: an alias (same value and type). `name + n` / `name - n`: that name's type at the new address. Any other expression: a constant. Can open up anything in its own scope, private or not. |
 | `.org address` | | Advance the write position to `address`. Errors if already past it. |
 | `.pad size` | | Advance the write position by `size` bytes. |
@@ -73,7 +74,8 @@ Parameters are positional (in the order below) or `name=value`; `_` skips a posi
 `proc` (2, a procedure address), `ptr` (2, bare address with no target type). Only used for
 size + debugger display — the compiler never type-checks. Arrays: `byte[16]`. Pointers: `ptr`
 after the type, e.g. `ushort ptr`. Combined, bracket first: `byte[16] ptr` is 16 pointers (32
-bytes), **not** a pointer to a 16-byte block.
+bytes), **not** a pointer to a 16-byte block. A `.struct` name is a type too: `Sprite`, `Sprite[8]`,
+`Sprite ptr`.
 
 ## Labels
 
