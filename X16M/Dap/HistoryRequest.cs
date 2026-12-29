@@ -22,14 +22,19 @@ internal sealed class HistoryRequestArguments : DebugRequestArguments
     public int Index { get; set; } = 0;
 }
 
-/// <summary>One executed instruction (property names match X16D's wire format exactly).</summary>
+/// <summary>
+/// One executed instruction (property names match X16D's wire format exactly). Registers is all of the CPU's, in hex at the
+/// size it was using them, named by the response's RegisterNames. It's null from an older X16D.
+/// </summary>
 public sealed record HistoryItem(
     string Proc, string OpCode, string RawParameter, int RamBank, int RomBank, int Pc,
-    int A, int X, int Y, int Sp, string Flags, string SourceFile, int LineNumber, ulong Clock);
+    int A, int X, int Y, int Sp, string Flags, string SourceFile, int LineNumber, ulong Clock,
+    List<string>? Registers = null);
 
 public sealed class HistoryRequestResponse : ResponseBody
 {
     public List<HistoryItem> HistoryItems { get; set; } = new();
+    public List<string> RegisterNames { get; set; } = new();
     public bool More { get; set; }
     public int Index { get; set; }
 }
